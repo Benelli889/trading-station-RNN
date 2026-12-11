@@ -1,0 +1,15 @@
+# Ignoriere sensible Konfigurationsdateien und Passwörter
+.env
+.env.*
+config/secrets.yaml
+certs/
+
+# Ignoriere Build- und Abhängigkeitsordner (beschleunigt auch den Chat)
+node_modules/
+.venv/
+dist/
+build/
+
+# Ignoriere spezifische Dokumente oder Testdaten
+tests/fixtures/sensitive-payload.json
+private/

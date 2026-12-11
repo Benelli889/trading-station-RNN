@@ -1,0 +1,118 @@
+[project]
+name = "lstm-time-series"
+version = "0.1.0"
+description = "Neural network models for time-series analysis using RNN, LSTM, GRU and CNN"
+requires-python = ">=3.11,<3.14"
+
+# Core dependencies must work on every supported Python version (3.11 - 3.13).
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+# TensorFlow is restricted to Python 3.11. On 3.12+ this extra installs nothing,
+# so TensorFlow imports must stay optional (lazy import / pytest.importorskip).
+tf = [
+    "tensorflow>=2.18; python_version < '3.12'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pandas-stubs>=2.2",
+]
+
+
+# ------------------------------------------------------------
+# Ruff
+# ------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+# target-version is inferred from requires-python (py311)
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "F",      # Pyflakes
+    "I",      # import sorting
+    "B",      # flake8-bugbear
+    "UP",     # pyupgrade
+    "NPY",    # NumPy rules (legacy random API, NumPy 2 migration)
+    "PD",     # pandas-vet
+    "PT",     # pytest style
+    "SIM",    # flake8-simplify
+    "C4",     # flake8-comprehensions
+    "RUF",    # Ruff-specific rules
+]
+
+ignore = [
+    "PD901",  # "df" is an accepted DataFrame name
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+
+# ------------------------------------------------------------
+# pytest
+# ------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+markers = [
+    "slow: long-running tests (e.g. training runs)",
+    "tensorflow: requires TensorFlow (Python 3.11 environment only)",
+]
+
+
+# ------------------------------------------------------------
+# Coverage
+# ------------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+
+# ------------------------------------------------------------
+# mypy
+# ------------------------------------------------------------
+
+[tool.mypy]
+# Lowest supported version, so code stays valid in the 3.11 (TensorFlow) environment.
+python_version = "3.11"
+mypy_path = "src"
+exclude = ["^\\.venv/", "^build/", "^doc/"]
+warn_return_any = true
+warn_unused_configs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["tensorflow.*", "keras.*", "sklearn.*", "matplotlib.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false

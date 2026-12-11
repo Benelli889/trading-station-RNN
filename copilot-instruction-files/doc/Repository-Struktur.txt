@@ -1,0 +1,28 @@
+copilot-instruction-files/
+│
+├── AGENTS.md                         # Arbeitsregeln für Coding Agents
+├── pyproject.toml                    # reale Python-Projektkonfiguration
+├── .copilotignore                    # von Copilot auszuschließende Dateien
+│
+├── .github/
+│   │
+│   ├── instructions/                 # Rolle und Arbeitsweise
+│   │   ├── copilot-instructions.md   # globale Copilot-Regeln
+│   │   ├── python.instructions.md    # **/*.py
+│   │   ├── cpp.instructions.md       # **/*.{c,h,cc,cpp,cxx,hpp,hxx}
+│   │   ├── matlab.instruction.md     # **/*.m
+│   │   ├── tests.instructions.md     # **/{test,tests}/**/*
+│   │   └── machine-learnin.instructions.md # ML / Zeitreihen
+│   │
+│   └── agents/                       # technische Regeln
+│       ├── python.agent.md           # Python Software Architect: architecture, refactoring, typing, testing and code quality
+│       ├── c-cpp.agent.md            # C/C++ Software Architect: architecture, RAII, ownership, memory safety, concurrency and performance
+│       ├── matlab.agent.md           # MATLAB Software Architect: numerical correctness, testability, signal processing, ML
+│       └── machine-learnin.agent.md  # Time Series Deep Learning Expert: RNN, LSTM, GRU, CNN, BiRNN, data leakage, training and evaluation
+│
+└── doc/
+    ├── Info.txt
+    ├── Repository-Struktur.txt
+    ├── Vorlage__copilot-instructions.md.txt
+    └── .vscode/
+        └── settings.json
