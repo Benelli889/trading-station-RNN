@@ -13,3 +13,5 @@ build/
 # Ignoriere spezifische Dokumente oder Testdaten
 tests/fixtures/sensitive-payload.json
 private/
+config/
+

@@ -1,0 +1,6 @@
+git archive --remote=ssh://git@sourcecode.socialcoding.bosch.com:7999/~stf2fr/copilot-instruction-files.git HEAD .github | tar -x -C .
+git archive --remote=ssh://git@sourcecode.socialcoding.bosch.com:7999/~stf2fr/copilot-instruction-files.git HEAD .copilotignore | tar -x -C .
+git archive --remote=ssh://git@sourcecode.socialcoding.bosch.com:7999/~stf2fr/copilot-instruction-files.git HEAD AGENTS.md | tar -x -C .
+git archive --remote=ssh://git@sourcecode.socialcoding.bosch.com:7999/~stf2fr/copilot-instruction-files.git HEAD doc/copy-copilot-instruct-files | tar -x -C .
+git archive --remote=ssh://git@sourcecode.socialcoding.bosch.com:7999/~stf2fr/copilot-instruction-files.git HEAD pyproject.toml | tar -x -C .
+
