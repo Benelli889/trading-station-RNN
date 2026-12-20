@@ -31,12 +31,12 @@ def MACD(d, fast_period=12, slow_period=26, signal_period=9):
 # 📈 Volumenbasierte Indikatoren (Bestätigung der Bewegung)
 
 # Pivot-Points high low
-def Pivot_Points(d, left=5, right=5):
+def Pivot_Points(df_price_data, left=5, right=5):
     if not isinstance(left, (int, np.integer)) or not isinstance(right, (int, np.integer)) or left < 0 or right < 0:
         raise ValueError("left and right must be non-negative integers")
 
     # Pine confirms the pivot after `right` bars; ties favor the latest bar.
-    high, low = d["high"], d["low"]
+    high, low = df_price_data["high"], df_price_data["low"]
     candidate_high, candidate_low = high.shift(right), low.shift(right)
     pivot_high, pivot_low = candidate_high.notna(), candidate_low.notna()
     if left:
@@ -45,12 +45,12 @@ def Pivot_Points(d, left=5, right=5):
     if right:
         pivot_high &= candidate_high.gt(high.rolling(right).max())
         pivot_low &= candidate_low.lt(low.rolling(right).min())
-    d["pivot_lowhigh"] = np.select(
+    df_price_data["pivot_lowhigh"] = np.select(
         [pivot_high, pivot_low],
         [1, -1],
         default=0,
     )
-    return d
+    return df_price_data
 
 
 def rma(s, n):

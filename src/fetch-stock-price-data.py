@@ -24,7 +24,7 @@ PIVOT_LEFT = 5
 PIVOT_RIGHT = 5
 
 
-def fetch_ohlcv_df(symbol, timeframe, limit):
+def fetch_ohlcv_df(symbol, timeframe, limit) -> str:
 
     if timeframe == "15m":
         # Binance supports 5m; fetch three bars per requested 15m candle.
@@ -45,7 +45,7 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
              .dropna()
         )
 
-        # Exclude the currently forming 15m candle.
+        # Exclude the currently forming 15m candle
         df_price_data = df_price_data[df_price_data.index + pd.Timedelta(minutes=15) <= pd.Timestamp.now(tz="UTC")]
         # return df_price_data.tail(limit).reset_index()
 
@@ -71,7 +71,7 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
     # display(stock_price_data.tail(last_candles))
 
     # pivot points erkennung hochs und tiefs muster
-    indicators.Pivot_Points(df_price_data, left=PIVOT_LEFT, right=PIVOT_RIGHT)
+    df_price__indicator_data = indicators.Pivot_Points(df_price_data, left=PIVOT_LEFT, right=PIVOT_RIGHT)
 
     # # 📉 Momentum-Oszillatoren (Früherkennung von Erschöpfung)
     # # --------------------------------------------------------
@@ -100,15 +100,16 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
     data_dir = Path(__file__).resolve().parent.parent / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     # first timestamp of the data for filename
-    filename = f"{df_price_data['timestamp'].iloc[0].strftime('%Y-%m-%d-%H %M')}_timestamp_df_price_data_{symbol.replace('/', '_').replace(':', '_')}_{timeframe}"
-    df_tail = df_price_data.tail(50)
-    df_tail.to_csv(
+    filename = f"{df_price__indicator_data['timestamp'].iloc[0].strftime('%Y-%m-%d-%H %M')}_timestamp_df_price_data_{symbol.replace('/', '_').replace(':', '_')}_{timeframe}"
+
+    # df_price__indicator_data_tail = df_price__indicator_data.tail(5)
+    df_price__indicator_data.to_csv(
         data_dir / f"{filename}.csv",
         index=False,
     )
 
-    # Zusätzlich eine lesbare Tabelle mit rechtsbündig ausgerichteten Zahlen speichern.
-    formatted_table = df_tail.to_string(
+    # txt file: Zusätzlich eine lesbare Tabelle
+    formatted_table = df_price__indicator_data.to_string(
         index=False,
         justify="right",
         float_format=lambda value: f"{value:.8f}",
@@ -117,14 +118,14 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
         formatted_table + "\n",
         encoding="utf-8",
     )
-
+    # Write in HDF5 Format
     filepath = data_dir / f"{filename}.h5"
 
     with h5py.File(filepath, "w") as f:
         f.attrs["symbol"] = symbol
 
-        for col in df_price_data.columns:
-            series = df_price_data[col]
+        for col in df_price__indicator_data.columns:
+            series = df_price__indicator_data[col]
 
             if pd.api.types.is_datetime64_any_dtype(series):
                 values = (
@@ -146,15 +147,15 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
 
     print(f"Gespeichert: {filepath}")
 
-    #
+    # --------------------------------------------
     # Plot the candlestick chart with volume below
-    #
+    # --------------------------------------------
     
-    # x = mdates.date2num(df_price_data["timestamp"].dt.tz_convert(None).dt.to_pydatetime())
+    # x = mdates.date2num(df_price__indicator_data["timestamp"].dt.tz_convert(None).dt.to_pydatetime())
     # width = 0.6 * 15 / (24 * 60)  # 60 % of one 15min candle, in days
 
     # Convert timestamps to matplotlib date format for plotting
-    x = mdates.date2num(df_price_data["timestamp"].dt.tz_convert(None).dt.to_pydatetime())
+    x = mdates.date2num(df_price__indicator_data["timestamp"].dt.tz_convert(None).dt.to_pydatetime())
     width = 0.6 * binance.parse_timeframe(timeframe) / 86400
 
     # Create the figure and axes for the candlestick and volume plots
@@ -164,22 +165,26 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
     )
     ax_price.xaxis_date()
 
-    colors = ["tab:green" if close >= open_ else "tab:red" for open_, close in zip(df_price_data["open"], df_price_data["close"])]
+    colors = ["tab:green" if close >= open_ else "tab:red" for open_, close in zip(df_price__indicator_data["open"], df_price__indicator_data["close"])]
 
     # Extract pivot highs and lows based on the pivot_lowhigh indicator and the PIVOT_RIGHT offset
-    pivot_highs = df_price_data.loc[df_price_data.index[df_price_data["pivot_lowhigh"] == 1] - PIVOT_RIGHT]
+    pivot_highs = df_price__indicator_data.loc[df_price__indicator_data.index[df_price__indicator_data["pivot_lowhigh"] == 1] - PIVOT_RIGHT]
 
     # Extract pivot lows similarly
-    pivot_lows = df_price_data.loc[df_price_data.index[df_price_data["pivot_lowhigh"] == -1] - PIVOT_RIGHT]
+    pivot_lows = df_price__indicator_data.loc[df_price__indicator_data.index[df_price__indicator_data["pivot_lowhigh"] == -1] - PIVOT_RIGHT]
 
-    # for xi, open, high, low, close, color in zip(x, df_price_data["open"], df_price_data["high"], df_price_data["low"], df_price_data["close"], colors):
+    # ----------------------
+    # plot candlestick chart
+    # ----------------------
+
+    # for xi, open, high, low, close, color in zip(x, df_price__indicator_data["open"], df_price__indicator_data["high"], df_price__indicator_data["low"], df_price__indicator_data["close"], colors):
     #     ax_price.vlines(xi, low, high, color=color, linewidth=1)
     #     ax_price.add_patch(Rectangle((xi - width / 2, min(open, close)), width, abs(close - open), color=color))
     # ax_price.autoscale_view()
     # ax_price.set(title=filename, ylabel="Price")
     # ax_price.grid(True, alpha=0.3)
 
-    # ax_vol.bar(x, df_price_data["volume"], width=width, color=colors)
+    # ax_vol.bar(x, df_price__indicator_data["volume"], width=width, color=colors)
     # ax_vol.set(ylabel="Volume", xlabel="Time (UTC)")
     # ax_vol.grid(True, alpha=0.3)
     # ax_vol.xaxis.set_major_formatter(mdates.DateFormatter("%d.%m %H:%M"))
@@ -212,9 +217,12 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
 
     # colors = ["tab:green" if c >= o else "tab:red" for o, c in zip(df_price_data["open"], df_price_data["close"])]
 
-    for xi, o, h, l, c, color in zip(x, df_price_data["open"], df_price_data["high"], df_price_data["low"], df_price_data["close"], colors):
-         ax_price.vlines(xi, l, h, color=color, linewidth=1)
-         ax_price.add_patch(Rectangle((xi - width / 2, min(o, c)), width, abs(c - o), color=color))
+    # ----------------------
+    # plot candlestick chart
+    # ----------------------
+    for xi, open, high, low, close, color in zip(x, df_price__indicator_data["open"], df_price__indicator_data["high"], df_price__indicator_data["low"], df_price__indicator_data["close"], colors):
+         ax_price.vlines(xi, low, high, color=color, linewidth=1)
+         ax_price.add_patch(Rectangle((xi - width / 2, min(open, close)), width, abs(close - open), color=color))
 
 
     # Plot pivot highs and lows on top of the candlestick chart for better visibility
@@ -225,7 +233,7 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
     ax_price.set(title=f"{filename}", ylabel="Price")
     ax_price.grid(True, alpha=0.3)
 
-    ax_vol.bar(x, df_price_data["volume"], width=width, color=colors)
+    ax_vol.bar(x, df_price__indicator_data["volume"], width=width, color=colors)
     ax_vol.set(ylabel="Volume", xlabel="Time (UTC)")
     ax_vol.grid(True, alpha=0.3)
     ax_vol.xaxis.set_major_formatter(mdates.DateFormatter("%d.%m %H:%M"))
@@ -233,3 +241,5 @@ def fetch_ohlcv_df(symbol, timeframe, limit):
     fig.autofmt_xdate()
     plt.tight_layout()
     fig.savefig(filepath.with_suffix(".png"))
+    
+    return filepath
