@@ -100,7 +100,7 @@ def fetch_ohlcv_df(symbol, timeframe, limit) -> str:
     data_dir = Path(__file__).resolve().parent.parent / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     # first timestamp of the data for filename
-    filename = f"{df_price__indicator_data['timestamp'].iloc[0].strftime('%Y-%m-%d-%H %M')}_timestamp_df_price_data_{symbol.replace('/', '_').replace(':', '_')}_{timeframe}"
+    filename = f"{df_price__indicator_data['timestamp'].iloc[0].strftime('%Y-%m-%d-%H %M')}_timestamp_df_price_data_{symbol.replace('/', '_').replace(':', '_')}_{timeframe}_{limit}"
 
     # df_price__indicator_data_tail = df_price__indicator_data.tail(5)
     df_price__indicator_data.to_csv(

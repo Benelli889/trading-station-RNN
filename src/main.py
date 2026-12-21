@@ -10,10 +10,13 @@ fetch_stock_training_module = importlib.import_module("fetch-stock-price-data")
 FETCH_OHLCV = 0
 TRAIN_CNN = 1
 PREDICT_PRICE_CNN = 2
-CEHCK_DATA = 3
+CHECK_DATA = 3
+EVAL_MODEL = 4
 
-Mode = FETCH_OHLCV
-#Mode = CEHCK_DATA
+
+#Mode = FETCH_OHLCV
+Mode = TRAIN_CNN
+#Mode = CHECK_DATA
 
 
 def main():
@@ -24,7 +27,7 @@ def main():
                
         symbol = 'SOL/USDT:USDT'
         timeframe = "15m"
-        number_candles = 100
+        number_candles = 1000
  
         file_path_h5 = fetch_stock_training_module.fetch_ohlcv_df(symbol, timeframe, number_candles)
         
@@ -51,7 +54,7 @@ def main():
     elif Mode == PREDICT_PRICE_CNN:
         print("Predicting price with CNN")
         
-    elif Mode == CEHCK_DATA:
+    elif Mode == CHECK_DATA:
         
         print("Checking data")
         h5_file = "/home/arndt/Development/trading/trading-station-RNN/data/2026-12-18-12 45_timestamp_df_price_data_SOL_USDT_USDT_15m.h5"
@@ -60,6 +63,11 @@ def main():
         data["timestamp"] = pd.to_datetime(data["timestamp"], unit="ns", utc=True)
         for line in data.to_string().splitlines():
             print(line)
+
+    elif Mode == EVAL_MODEL:
+        print("Evaluating model")
+        eval_models_module = importlib.import_module("eval-models")
+        eval_models_module.Eval_Model_CNN()
 
 
 if __name__ == "__main__":
