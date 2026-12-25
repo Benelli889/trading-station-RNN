@@ -44,6 +44,11 @@ HOLD_BARS = 12                  # Haltedauer im Backtest (12 x 15m = 3 h)
 FEE_PER_SIDE = 0.0006           # Annahme: Taker-Gebühr 0,06 % je Seite
 SLIPPAGE_PER_SIDE = 0.0005      # Annahme: 0,05 % Slippage je Seite
 
+# Muss mit initial_fraction in make_walk_forward_folds() übereinstimmen: der Scaler für
+# die Tiefpunktfenster darf nur auf dem Abschnitt gefittet werden, der vor dem Testbereich
+# jedes Walk-Forward-Folds (und vor dem finalen 60/20/20-Split) liegt, damit nichts leakt.
+SCALER_FIT_FRACTION = 0.4
+
 window = 13          # 6 Bars vor + Tiefpunkt + 6 Bars danach; Label = lokales Minimum innerhalb ±6
 
 
@@ -102,7 +107,7 @@ def create_sequences_and_labels(data, sequence_length):
 
 
 
-def load_h5_dataframe(data_file):
+def load_h5_dataframe(data_file: str) -> pd.DataFrame:
     """Load the HDF5 file into a DataFrame indexed by UTC timestamps.
 
     The file stores one plain HDF5 array per column (not pandas' HDFStore format),
@@ -120,7 +125,7 @@ def load_h5_dataframe(data_file):
     return data.set_index("timestamp")
 
 
-def load_and_preprocess_data(data_file, target_column, sequence_length, test_size=0.2):
+def load_and_preprocess_data(data_file: str, target_column: str, sequence_length: int, test_size: float = 0.2) -> tuple:
     """Build sequences of log returns and labels for next-step direction.
 
     Each sample holds ``sequence_length`` consecutive log returns of ``target_column``.
@@ -162,27 +167,45 @@ def load_and_preprocess_data(data_file, target_column, sequence_length, test_siz
     return X_train, y_train, X_test, y_test
 
 
-def make_trough_windows(data_file, window=13):
+def make_trough_windows(data_file, window=13, scaler_fit_fraction=SCALER_FIT_FRACTION):
     """Cut the series into windows labelled 1 if their centre bar is a local minimum.
 
     The label is 1 when the centre close is the lowest close of the window, i.e. a
     local minimum within ±(window // 2) bars. It depends only on the window's own
-    bars. Prices are normalised per window (percent relative to the first close), so
-    no scaler has to be fitted and nothing leaks between train and test.
+    bars.
+
+    Features are no longer normalised per window (each window independently rebased
+    to its own first close, i.e. many disconnected "Blöcke"). Instead OHLC log
+    returns (relative to the previous bar's close) and log volume are standardised
+    once with statistics from the whole file, so every window shares the same global
+    scale. The scaler is fitted only on the first ``scaler_fit_fraction`` of the file
+    -- the same chronological anchor used as the minimum training span in
+    ``make_walk_forward_folds`` -- so that no walk-forward fold's test part and no
+    part of the final 60/20/20 split can leak into the fitted statistics.
     """
     data = load_h5_dataframe(data_file).sort_index()
 
     ohlc = data[["open", "high", "low", "close"]].to_numpy(dtype=float)
     log_volume = np.log1p(data["volume"].to_numpy(dtype=float))
 
+    # OHLC je Bar als Log-Return relativ zum Close des Vorgänger-Bars; Bar 0 hat keinen
+    # Vorgänger und bleibt bei 0 (keine Information).
+    log_ohlc = np.log(ohlc)
+    returns = np.zeros_like(log_ohlc)
+    returns[1:] = log_ohlc[1:] - log_ohlc[:-1, 3:4]
+
+    n_windows = len(data) - window + 1
+    fit_end = max(window, int(n_windows * scaler_fit_fraction))
+    price_scaler = StandardScaler().fit(returns[:fit_end])
+    scaled_returns = price_scaler.transform(returns)
+    volume_scaler = StandardScaler().fit(log_volume[:fit_end].reshape(-1, 1))
+    scaled_volume = volume_scaler.transform(log_volume.reshape(-1, 1)).ravel()
+
     half = window // 2
     X, y, centers = [], [], []
-    for start in range(len(data) - window + 1):
+    for start in range(n_windows):
         end = start + window
-        prices = (ohlc[start:end] / ohlc[start, 3] - 1) * 100
-        volume = log_volume[start:end]
-        volume = (volume - volume.mean()) / (volume.std() + 1e-8)
-        X.append(np.column_stack([prices, volume]))
+        X.append(np.column_stack([scaled_returns[start:end], scaled_volume[start:end]]))
         center = start + half
         centers.append(center)
         y.append(float(ohlc[center, 3] <= ohlc[start:end, 3].min()))
